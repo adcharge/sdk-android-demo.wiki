@@ -198,7 +198,7 @@ protected void onCreate(Bundle savedInstanceState) {
 ```
 
 * connect your switcher to AdCharge
-  * java:
+**java:**
 
 ```
  Switch useAdcharge = findViewById(R.id.use_adcharge);
