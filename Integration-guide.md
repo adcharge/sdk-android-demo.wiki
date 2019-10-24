@@ -500,3 +500,13 @@ private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS =   new
                             //       or .dragIconDisplayed(true)
             );
 ```
+* Notification properties
+
+notificationProperties
+
+```
+boolean showBigIcon = true;
+           String title = null; // by default will be '<app name>'
+           String text = null;  // by default will be 'Tap to open <app name>'
+           String activityClassName = null; // by default launcher will be used
+```
