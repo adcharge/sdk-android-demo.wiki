@@ -412,101 +412,101 @@ static class GetUserStatisticsTask extends AsyncTask {
 }
 ```
 
-# Settings
+### Settings
 SDK behaviour might be customized with settings.
-Settings are provided as a parameter in constructor (see AdChargeDependentCode.initAdcharge(…) method)
-
+Settings are provided as a parameter in constructor (see AdChargeDependentCode.initAdcharge(..) method)
 ```
 private static final AdCharge.Settings SETTINGS = new AdCharge.Settings();
 final AdCharge adCharge = new AdCharge(URL, activity, SETTINGS);
 ```
-
 Default values might be overwritten like (after explanation you will find full setting object to use)
-
 * Do not ask user for location permission (need to be discussed if IP based location targeting allowed for this app as traffic source, ask your manager)
-
-```
-private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().useLocation(false) // or .useLocation(true)
-```
-
+    ```
+    private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().useLocation(false) // or .useLocation(true)
+    ```
 * Configuration of small banner
+    ```
+        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
+        private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().smallBanner(SMALL_BANNER_SETTINGS)
+    ```
+    * Display or not small banner (need to be discussed with AdCharge, if allowed to skip small banner)
+        ```
+        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
+                .enable(true)
+                // or .enable(false)
+        ```
+    * Initial placement of small banner on screen (middle, top or bottom)
+        ```
+        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
+                .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.MIDDLE)
+                // or AdCharge.Settings.SmallBanner.InitialPosition.TOP
+                // or AdCharge.Settings.SmallBanner.InitialPosition.BOTTOM
+        ```
+    * Small banner draggable vertically and you can select draggable area( hole banner, drag icon or not draggable)
+        ```
+        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
+                .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.HOLE_BANNER)
+                // or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.DRAG_ICON)
+                // or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.NONE)
+        ```
+    * There's drag icon on small banner and you may hide it 
+        ```
+       private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS =   new AdCharge.Settings.SmallBanner()
+                 .dragIconDisplayed(false)
+                 // or .dragIconDisplayed(true)
+        ```
+* Notification properties 
 
 ```
-    private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
-    private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().smallBanner(SMALL_BANNER_SETTINGS)
-```
-
-  * Display or not small banner (need to be discussed with AdCharge, if allowed to skip small banner)
-
-```
-private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
-        .enable(true)
-        // or .enable(false)
-```
- 
- * Initial placement of small banner on screen (middle, top or bottom)
-
-```
-private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
-        .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.MIDDLE)
-        // or AdCharge.Settings.SmallBanner.InitialPosition.TOP
-        // or AdCharge.Settings.SmallBanner.InitialPosition.BOTTOM
-```
-
-  * Small banner draggable vertically and you can select draggable area( hole banner, drag icon or not draggable)
-
-```
-private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
-        .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.HOLE_BANNER)
-        // or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.DRAG_ICON)
-        // or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.NONE)
-```
-
-  * There’s drag icon on small banner and you may hide it
-
-```
-private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS =   new AdCharge.Settings.SmallBanner()
-         .dragIconDisplayed(false)
-         // or .dragIconDisplayed(true)
+    private static final AdCharge.Settings.NotificationProperties NOTIFICATION_SETTINGS = new AdCharge.Settings.NotificationProperties()
+            .showBigIcon(true)
+            //      or .showBigIcon(true)
+            .title("notification title here")
+            //      by default will be '<app name>'
+            .text("notification title here");
+            //      by default will be 'Tap to open <app name>'
+            .activityClassToOpen(ClassOfActivityToBeLaunchedOnClick.class)
+            //      by default launcher will be used
 ```
 
 * Full settings object
+    ```
+        private static AdCharge.Settings ADCHARGE_SETTINGS = new AdCharge.Settings()
+                // # Ask user for location
+                .useLocation(false)
+                //       or .useLocation(true)
+                //
+                // # Configuration of small banner
+                .smallBanner(
+                        new AdCharge.Settings.SmallBanner()
+                                // # show or do not show small banner
+                                .enable(true)
+                                //       or .enable(false)
+                                //
+                                // # initial placement on screen
+                                .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.MIDDLE)
+                                //       or .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.TOP)
+                                //       or .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.BOTTOM)
+                                //
+                                // # chose draggable area
+                                .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.HOLE_BANNER)
+                                //       or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.DRAG_ICON)
+                                //       or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.NONE)
+                                //
+                                // # display or hide 'drag icon'
+                                .dragIconDisplayed(false)
+                                //       or .dragIconDisplayed(true)
+                )
+                .notificationProperties(
+                        new AdCharge.Settings.NotificationProperties()
+                                .showBigIcon(true)
+                                //       or .showBigIcon(true)
+                                .title("notification title here")
+                                //       by default will be '<app name>'
+                                .text("notification title here")
+                                //       by default will be 'Tap to open <app name>'
+                                .activityClassToOpen(ClassOfActivityToBeLaunchedOnClick.class)
+                                //       by default launcher will be used
+                );
+    ```
 
-```
-    private static AdCharge.Settings ADCHARGE_SETTINGS = new AdCharge.Settings()
-            // # Ask user for location
-            .useLocation(false)
-            //       or .useLocation(true)
-            //
-            // # Configuration of small banner
-            .smallBanner(
-                    new AdCharge.Settings.SmallBanner()
-                            // # show or do not show small banner
-                            .enable(true)
-                            //       or .enable(false)
-                            //
-                            // # initial placement on screen
-                            .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.MIDDLE)
-                            //       or .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.TOP)
-                            //       or .initialPosition(AdCharge.Settings.SmallBanner.InitialPosition.BOTTOM)
-                            //
-                            // # chose draggable area
-                            .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.HOLE_BANNER)
-                            //       or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.DRAG_ICON)
-                            //       or .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.NONE)
-                            //
-                            // # display or hide 'drag icon'
-                            .dragIconDisplayed(false)
-                            //       or .dragIconDisplayed(true)
-            );
-```
-* Notification properties
-
-notificationProperties
-
-```
-boolean showBigIcon = true;
-           String title = null; // by default will be '<app name>'
-           String text = null;  // by default will be 'Tap to open <app name>'
-           String activityClassName = null; // by default launcher will be used
-```
