@@ -455,6 +455,17 @@ Default values might be overwritten like (after explanation you will find full s
                  .dragIconDisplayed(false)
                  // or .dragIconDisplayed(true)
         ```
+* Configuration of large banner
+    ```
+        private static final AdCharge.Settings.LargeBanner LARGE_BANNER_SETTINGS = new AdCharge.Settings.LargeBanner()
+        private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().largeBanner(LARGE_BANNER_SETTINGS)
+    ```
+    * Display or not current bonus points of user on large banner
+        ```
+        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
+                .bonusPointsBalanceDisplayed(false)
+                // or .bonusPointsBalanceDisplayed(true)
+        ```   
 * Notification properties 
 
 ```
@@ -497,6 +508,12 @@ Default values might be overwritten like (after explanation you will find full s
                                 .dragIconDisplayed(false)
                                 //       or .dragIconDisplayed(true)
                 )
+                .largeBanner(
+                       new AdCharge.Settings.LargeBanner()
+                                // # show or do not show current user bonus points on large banner
+                                .bonusPointsBalanceDisplayed(false)
+                                //       or .bonusPointsBalanceDisplayed(true)
+                )
                 .notificationProperties(
                         new AdCharge.Settings.NotificationProperties()
                                 .showBigIcon(true)
@@ -509,4 +526,3 @@ Default values might be overwritten like (after explanation you will find full s
                                 //       by default launcher will be used
                 );
     ```
-
