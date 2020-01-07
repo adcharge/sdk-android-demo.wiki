@@ -116,9 +116,9 @@ protected void onCreate(Bundle savedInstanceState) {
         import eu.adcharge.sdk.logic.AdCharge;
         
         class AdChargeDependentCode {
-            private static final String URL = "https://release.adcharge.eu/api/"; // URL
+            private static final String URL = "https://adm.adcharge.eu/api/"; // URL
             private static final AdCharge.Settings SETTINGS = new AdCharge.Settings(); // default settings
-            private static final String TRAFFIC_SOURCE_KEY = "rso";  // Individual key of traffic source
+            private static final String TRAFFIC_SOURCE_KEY = "Speedflow-AdCharge";  // Individual key of traffic source
         
             private static List<String> getAdchargeCredentailsForUniqueUser(Context ctx) {
                 List<String> credentials = new ArrayList<>();
