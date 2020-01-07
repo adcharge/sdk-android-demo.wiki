@@ -15,7 +15,7 @@ To integrate AdCharge SDK you will need:
 ## Server base URL
 * provided by AdCharge, ask your manager
 ## Individual key of traffic source
-## provided by AdCharge, ask your manager
+* provided by AdCharge, ask your manager
 ## Application requirements
 * application must have minimum API level 19 or above (Android 4.4 KitKat)
 – <app_root_directory>/app/build.gradle minSdkVersion
