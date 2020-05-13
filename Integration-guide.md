@@ -1,25 +1,26 @@
 # Overview
-Integrated AdCharge SDK provides possibility to show adverts upon incoming call event.
-On incoming call even User will see small banner, which is a preview of a large one. User can interact with the banner by closing it or sliding up and down.
-After call has finished User will see large, full-screen banner. User is able to interact, within 10 seconds with it by closing, hiding or clicking on it. After 10 seconds, if no action were done, banner will be automatically closed. If banner was clicked User will be redirected to default mobile device browser for further actions.
+Integrated AdCharge SDK provides possibility to show ads upon incoming call event or/and in the application directly.
+With active ads upon incoming call User will see small banner, which is a preview of a large one. User can interact with the small banner by closing it or sliding it up and down.
+After call has finished User will see large, full-screen banner. User is able to interact, within 10 seconds with it by closing, hiding or clicking on it. After 10 seconds, if no action was done, banner will be automatically closed. If banner was clicked User will be redirected to default mobile device browser for further actions.
+Active in application ads option gives possibility to show full screen banner directly in application in a flexible way and open application browser in case of a click (if such exists in the applications).
 
 # Preconditions, requirements
-To integrate AdCharge SDK you will need:
+For integration with AdCharge SDK you will need:
 
 * 2 .aar files
-* server base URL (will be provided by AdCharge)
-* individual key of traffic source (will be provided by AdCharge)
+* server base URL (will be provided by AdCharge manager)
+* individual key of traffic source (will be provided by AdCharge manager)
 * your application
 ## 2 .aar files
-* provided by AdCharge, ask your manager
+* provided by AdCharge, ask your AdCharge manager
 ## Server base URL
-* provided by AdCharge, ask your manager
+* provided by AdCharge, ask your AdCharge manager
 ## Individual key of traffic source
-* provided by AdCharge, ask your manager
+* provided by AdCharge, ask your AdCharge manager
 ## Application requirements
 * application must have minimum API level 19 or above (Android 4.4 KitKat)
 – <app_root_directory>/app/build.gradle minSdkVersion
-* application must be ready to request user about permissions:
+* application must be ready to request user about next permissions:
 – display over other apps
 – manage phone calls
 – access device location
@@ -31,7 +32,7 @@ To integrate AdCharge SDK you will need:
 
 ```
 dependencies {
-    //.....your's project dependencies
+    //.....yours project dependencies
 
     // >>> start of AdCharge dependencies
     // dependencies for AdCharge API wrapper
@@ -63,7 +64,7 @@ implementation project(":adcharge_sdk-release")
 
 ```
 android {
-//.....your's project configs
+//.....yours project configs
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
         targetCompatibility JavaVersion.VERSION_1_8
@@ -72,8 +73,9 @@ android {
 ```
 
 ## Fast Start Code
-* pick an action in your app which going to initialize AdCharge. For example, switcher
-    
+* pick an action in your app, which will initialize AdCharge. For example, switcher
+  
+
 **xml:**
 
 ```
@@ -116,7 +118,7 @@ protected void onCreate(Bundle savedInstanceState) {
         import eu.adcharge.sdk.logic.AdCharge;
         
         class AdChargeDependentCode {
-            private static final String URL = "https://adm.adcharge.eu/api/"; // URL
+            private static final String URL = "https://adm.adcharge.eu/api/"; // Server base URL
             private static final AdCharge.Settings SETTINGS = new AdCharge.Settings(); // default settings
             private static final String TRAFFIC_SOURCE_KEY = "Speedflow-AdCharge";  // Individual key of traffic source
         
@@ -201,7 +203,7 @@ protected void onCreate(Bundle savedInstanceState) {
 **java:**
 
 ```
- Switch useAdcharge = findViewById(R.id.use_adcharge);
+        Switch useAdcharge = findViewById(R.id.use_adcharge);
         try {
             AdCharge adcharge = AdChargeDependentCode.initAdcharge(this);
             useAdcharge.setOnCheckedChangeListener(AdChargeDependentCode.LISTENER);
@@ -212,7 +214,230 @@ protected void onCreate(Bundle savedInstanceState) {
 ```
 
 Now if your switcher is on you should see advertisement upon incoming call
-If you got advertisement - you may skip next chapter and go to User data
+
+## Full-screen in-app ads
+
+* add in AdChargeDependentCode AsyncTaskWithTimeout class
+
+    **java:**
+
+```
+        class AdChargeDependentCode {
+            ...
+            abstract static class AsyncTaskWithTimeout<Params, Progress, Result>
+                    extends AsyncTask<Params, Progress, Result> {
+                private final long timeout;
+                private final TimeUnit units;
+                private final Activity context;
+
+                // used for interruption
+                private Thread backgroundThread;
+
+                public AsyncTaskWithTimeout(Activity context, long timeout, TimeUnit units) {
+                    this.context = context;
+                    this.timeout = timeout;
+                    this.units = units;
+                }
+
+                @Override
+                protected final void onPreExecute() {
+                    Thread timeoutThread = new Thread(new Runnable() {
+                        @Override
+                        public void run() {
+                            try {
+                                // start the timeout ticker
+                                AsyncTaskWithTimeout.this.get(timeout, units);
+                            } catch (InterruptedException e) {
+                                Thread.currentThread().interrupt();
+                            } catch (ExecutionException e) {
+                                onException(e);
+                            } catch (TimeoutException e) {
+                                AsyncTaskWithTimeout.this.interruptTask();
+                                context.runOnUiThread(new Runnable() {
+                                    @Override
+                                    public void run() {
+                                        onTimeout();
+                                    }
+                                });
+
+                            }
+                        }
+                    });
+                    timeoutThread.setDaemon(true);
+                    onPreExec();
+                    timeoutThread.start();
+                }
+                
+                protected void onPreExec() {
+                }
+
+                @Override
+                protected final Result doInBackground(Params... params) {
+                    // save off reference to background thread so it can be interrupted on timeout
+                    this.backgroundThread = Thread.currentThread();
+                    return runInBackground(params);
+                }
+                
+                protected abstract Result runInBackground(Params... params);
+
+                protected void onTimeout() {
+                }
+
+                protected void onException(ExecutionException e) {
+                    throw new RuntimeException(e);
+                }
+
+                private final void interruptTask() {
+                    if (backgroundThread != null) {
+                        backgroundThread.interrupt();
+                    }
+                }
+            }
+        }
+```
+
+* create new activity for full-screen in-app advertisement
+
+    By using AsyncTaskWithTimeout it's possible to limit show ad operation with specific timeframe (1 second or less recommended if ad was preloaded beforehand. See next paragraph about preloading ad)
+
+    **java:**
+```
+        import android.content.Intent;
+        import android.os.Bundle;
+        import android.view.View;
+        import android.widget.ImageView;
+
+        import android.support.v7.app.AppCompatActivity;
+
+        import java.io.IOException;
+        import java.util.concurrent.TimeUnit;
+
+        import eu.adcharge.api.ApiException;
+        import eu.adcharge.api.ApiValidationException;
+        import eu.adcharge.api.NoAdvertisementFoundException;
+        import eu.adcharge.sdk.logic.AdCharge;
+        import eu.adcharge.sdk.logic.InAppAdvertisement;
+
+        public class AdActivity extends AppCompatActivity {
+
+            private boolean shown = false;
+
+            @Override
+            protected void onCreate(Bundle savedInstanceState) {
+                super.onCreate(savedInstanceState);
+                final AdCharge adCharge = ((Application) getApplication()).getAdCharge();
+                new AdChargeDependentCode.AsyncTaskWithTimeout<Void, Void, InAppAdvertisement>(this, 1, TimeUnit.SECONDS) {
+                    @Override
+                    protected InAppAdvertisement runInBackground(Void... objects) {
+                        try {
+                            return adCharge.getInAppAdvertisement();
+                        } catch (NoAdvertisementFoundException e) {
+                            // or just no ads for this user available (normal flow)
+                            // or, if ad was preloaded long time ago - it's already invalidated and new one isn't available
+                            // (there are different reasons for invalidation, and better not to show this ad at all)
+                        } catch (ApiException | ApiValidationException | IOException e) {
+                            e.printStackTrace();
+                            // might be a bug or temporal network issue
+                            // make sense to log and collect data, such cases, if shared, might help us
+                        }
+                        return null;
+                    }
+
+                    @Override
+                    protected void onPostExecute(final InAppAdvertisement ad) {
+                        if (ad == null)
+                            finish(); // Something went wrong (ad has expired, or wasn't preloaded and no new ads are available)
+                        shown = true;
+                        ImageView adSpace = findViewById(R.id.banner);
+                        ad.onDisplayed(); // Responsible for impression report. Mandatory
+                        adSpace.setImageBitmap(ad.getBanner());
+                        adSpace.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View view) {
+                                Intent browserIntent = new Intent(Intent.ACTION_VIEW, ad.getTrackingUri());
+                                browserIntent.putExtra("android.support.customtabs.extra.SESSION", getPackageName());
+                                browserIntent.putExtra("android.support.customtabs.extra.EXTRA_ENABLE_INSTANT_APPS", true);
+                                startActivity(browserIntent);
+                            }
+                        });
+                    }
+
+                    @Override
+                    protected void onTimeout() {
+                        finish(); // In case of any issue for set timeout - operation took too long (1 second by default)
+                    }
+                }.execute();
+                setContentView(R.layout.activity_ad);
+            }
+
+            @Override
+            protected void onResume() {
+                super.onResume();
+                if (shown) finish();
+            }
+        }
+
+```
+**xml:**
+
+
+```
+        <?xml version="1.0" encoding="utf-8"?>
+        <android.support.constraint.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+            xmlns:app="http://schemas.android.com/apk/res-auto"
+            xmlns:tools="http://schemas.android.com/tools"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            tools:context=".AdActivity">
+            <ImageView
+                android:id="@+id/banner"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:scaleType="fitCenter" />
+        </android.support.constraint.ConstraintLayout>
+```
+
+* preload of in-app ads
+
+    If it's possible to predict moment, when ad supposed to be shown - preload it few seconds before usage, but no more, than 30 seconds, because that exact ad may become obsolete for different reasons with time.
+
+    Preload is not required, but improves performance and gives warranty for app there's an advertisement for user.
+
+    Preload is recommended , on 'get ad for direct usage'. SDK checks if there's preloaded ad and is it still valid, if not - attempt to get another ad from net will be in place.
+
+    By using AsyncTaskWithTimeout it's possible to limit operation in timeframe (5 seconds should be more, than enough, if ad is not loaded in 5 seconds, there's definitely some issues with connection or any other sort of, no point to continue, regular time is ~0.5 or less, depends on connection quality).
+
+    **java:**
+
+```
+        new AdChargeDependentCode.AsyncTaskWithTimeout<Void, Void, Void>(MainActivity.this, 5, TimeUnit.SECONDS) {
+            boolean adPreloaded = false;
+            @Override
+            protected Void runInBackground(Void... voids) {
+                try {
+                    adCharge.preloadInAppAdvertisement();
+                    adPreloaded = true;
+                } catch (NoAdvertisementFoundException e) {
+                    // just no advertisement for this user available
+                    // (normal flow, happens for different reasons)
+                } catch (ApiException | ApiValidationException | IOException e) {
+                    e.printStackTrace();
+                    // might be a bug or temporal network issue
+                    // make sense to log and collect data, such cases, if shared might help AdCharge to improve it
+                }
+                return null;
+            }
+
+            @Override
+            protected void onPostExecute(Void aVoid) {
+                if (adPreloaded) {
+                    Intent adActivity = new Intent(getApplicationContext(), AdActivity.class);
+                    adActivity.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                    startActivity(adActivity);
+                }
+            }
+        }.execute();
+```
 
 # Troubleshooting. What to do if no ads display after integration
 * Check if Advertiser exists.
@@ -228,7 +453,7 @@ If you got advertisement - you may skip next chapter and go to User data
 * Check if User corresponds to audience requirement
 * Check if targeted Country of the Campaign corresponds to User location
 # User data
-After successfully created instance of AdCharge class and simple test passed you may need to extend and provide more info about your user, what includes
+After successfully created instance of AdCharge class and simple test passed you might need to extend and provide more info about your user, what includes:
 
 * Registration of subscriber
 * Verification of subscriber
@@ -237,8 +462,8 @@ After successfully created instance of AdCharge class and simple test passed you
 ## Registration of subscriber
 In the code currently you have Android device ID used as username and password - just hardcoded string.
 You will need to provide unique username which might be a hashed version of username in your application and generated password.
-Also by providing information of user birthday and gender will give more precise targeting of advertisement and more variety of ads.
-As a result you will have not verified account which need to be confirm later
+Also, by providing information of user's birthday and gender more precise targeting of advertisement сan be used and more variety of ads can be shown.
+As a result you will have unverified account, which needs to be confirmed later.
 
 ```
 import eu.adcharge.api.entities.User;
@@ -339,7 +564,7 @@ static class GetUserInfoTask extends AsyncTask {
 * Date date_joined;
 * List<Interest> interests;
 # Updating profile of subscriber
-For any case if you need to update information about subscriber
+For any case, if you need to update information about subscriber
 
 ```
 import eu.adcharge.api.entities.User;
@@ -412,9 +637,10 @@ static class GetUserStatisticsTask extends AsyncTask {
 }
 ```
 
-### Settings
-SDK behaviour might be customized with settings.
+# Settings
+SDK behavior might be customized with settings.
 Settings are provided as a parameter in constructor (see AdChargeDependentCode.initAdcharge(..) method)
+
 ```
 private static final AdCharge.Settings SETTINGS = new AdCharge.Settings();
 final AdCharge adCharge = new AdCharge(URL, activity, SETTINGS);
@@ -424,7 +650,11 @@ Default values might be overwritten like (after explanation you will find full s
     ```
     private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().useLocation(false) // or .useLocation(true)
     ```
-* Configuration of small banner
+* Enable/disable advertisement upon incoming call
+    ```
+    private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().showAdsOnCall(true)// or .showAdsOnCall(false)
+    ```
+* Configuration of small banner upon a call
     ```
         private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
         private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().smallBanner(SMALL_BANNER_SETTINGS)
@@ -442,7 +672,7 @@ Default values might be overwritten like (after explanation you will find full s
                 // or AdCharge.Settings.SmallBanner.InitialPosition.TOP
                 // or AdCharge.Settings.SmallBanner.InitialPosition.BOTTOM
         ```
-    * Small banner draggable vertically and you can select draggable area( hole banner, drag icon or not draggable)
+    * Small banner draggable vertically and you can select draggable area( whole banner, drag icon or not draggable)
         ```
         private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
                 .dragSensitiveArea(AdCharge.Settings.SmallBanner.DragSensitiveArea.HOLE_BANNER)
@@ -454,8 +684,8 @@ Default values might be overwritten like (after explanation you will find full s
        private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS =   new AdCharge.Settings.SmallBanner()
                  .dragIconDisplayed(false)
                  // or .dragIconDisplayed(true)
-        ```
-* Configuration of large banner
+       ```
+* Configuration of large banner upon a call
     ```
         private static final AdCharge.Settings.LargeBanner LARGE_BANNER_SETTINGS = new AdCharge.Settings.LargeBanner()
         private static final AdCharge.Settings SETTINGS = new AdCharge.Settings().largeBanner(LARGE_BANNER_SETTINGS)
@@ -465,7 +695,7 @@ Default values might be overwritten like (after explanation you will find full s
         private static final AdCharge.Settings.SmallBanner SMALL_BANNER_SETTINGS = new AdCharge.Settings.SmallBanner()
                 .bonusPointsBalanceDisplayed(false)
                 // or .bonusPointsBalanceDisplayed(true)
-        ```   
+        ```
 * Notification properties 
 
 ```
@@ -486,8 +716,9 @@ Default values might be overwritten like (after explanation you will find full s
                 // # Ask user for location
                 .useLocation(false)
                 //       or .useLocation(true)
-                //
-                // # Configuration of small banner
+                .showAdsOnCall(true)
+                //       or .showAdsOnCall(false)
+                // # Configuration of incoming call small banner
                 .smallBanner(
                         new AdCharge.Settings.SmallBanner()
                                 // # show or do not show small banner
@@ -508,6 +739,7 @@ Default values might be overwritten like (after explanation you will find full s
                                 .dragIconDisplayed(false)
                                 //       or .dragIconDisplayed(true)
                 )
+                // # Configuration of incoming call large banner
                 .largeBanner(
                        new AdCharge.Settings.LargeBanner()
                                 // # show or do not show current user bonus points on large banner
